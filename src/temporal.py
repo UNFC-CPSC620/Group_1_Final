@@ -2,11 +2,9 @@ import pandas as pd
 
 
 def monthly_report_counts(reports, start_month, end_month):
-    dates = pd.to_datetime(
-        reports["DATINTRECEIVED"], format="%d-%b-%y", errors="coerce"
-    )
-    if pd.api.types.is_datetime64_any_dtype(reports["DATINTRECEIVED"]):
-        dates = reports["DATINTRECEIVED"]
+    dates = reports["DATINTRECEIVED"]
+    if not pd.api.types.is_datetime64_any_dtype(dates):
+        dates = pd.to_datetime(dates, format="%d-%b-%y", errors="coerce")
 
     excluded_dates = int(dates.isna().sum())
     months = pd.period_range(start=start_month, end=end_month, freq="M")
