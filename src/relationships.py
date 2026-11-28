@@ -1,24 +1,30 @@
 import pandas as pd
 
 
-def summarize_report_relationships(reports, drugs, reactions):
+def _count_related_records(
+    report_ids: pd.Series,
+    records: pd.DataFrame
+) -> pd.Series:
+    """Count related records for each valid report ID."""
+    counts = records.groupby("REPORT_ID").size()
+
+    return report_ids.map(counts).fillna(0).astype(int)
+
+
+def summarize_report_relationships(
+    reports: pd.DataFrame,
+    drugs: pd.DataFrame,
+    reactions: pd.DataFrame
+) -> pd.DataFrame:
+    """Summarize related records without inflating report counts."""
     result = reports[["REPORT_ID"]].dropna().drop_duplicates().copy()
 
-    drug_counts = drugs.groupby("REPORT_ID").size()
-    reaction_counts = reactions.groupby("REPORT_ID").size()
-
-    result["drug_count"] = (
-        result["REPORT_ID"]
-        .map(drug_counts)
-        .fillna(0)
-        .astype(int)
+    result["drug_count"] = _count_related_records(
+        result["REPORT_ID"], drugs
     )
 
-    result["reaction_count"] = (
-        result["REPORT_ID"]
-        .map(reaction_counts)
-        .fillna(0)
-        .astype(int)
+    result["reaction_count"] = _count_related_records(
+        result["REPORT_ID"], reactions
     )
 
     return result.reset_index(drop=True)
