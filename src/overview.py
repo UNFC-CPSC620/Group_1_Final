@@ -28,7 +28,7 @@ def summary_kpis(reports, drugs, reactions, start=None, end=None, date_col=DEFAU
     selected period, so related tables never inflate the report count.
     """
     selected = filter_reports_by_period(reports, start, end, date_col)
-    report_ids = selected[REPORT_ID].unique()
+    report_ids = selected[REPORT_ID].dropna().unique()
 
     return {
         "reports": len(report_ids),
