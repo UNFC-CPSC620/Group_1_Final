@@ -60,3 +60,13 @@ def test_empty_datasets_return_zeros():
     empty_reactions = pd.DataFrame({"REACTION_ID": [], "REPORT_ID": []})
     kpis = summary_kpis(empty_reports, empty_drugs, empty_reactions)
     assert kpis == {"reports": 0, "drug_records": 0, "reaction_records": 0}
+
+def test_missing_report_ids_are_ignored():
+    reports = pd.DataFrame({
+        "REPORT_ID": [101, None],
+        "DATINTRECEIVED": pd.to_datetime(["2024-01-15", "2024-02-10"]),
+    })
+    drugs = pd.DataFrame({"REPORT_DRUG_ID": [1, 2], "REPORT_ID": [101, None]})
+    reactions = pd.DataFrame({"REACTION_ID": [11, 12], "REPORT_ID": [101, None]})
+    kpis = summary_kpis(reports, drugs, reactions)
+    assert kpis == {"reports": 1, "drug_records": 1, "reaction_records": 1}
