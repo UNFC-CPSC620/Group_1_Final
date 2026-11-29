@@ -73,14 +73,14 @@ class TestLoadReportsErrors:
 
     def test_missing_report_id_raises_value_error(self, tmp_path):
         f = tmp_path / "bad.csv"
-        f.write_text("DATE,AGE\n2020-01-01,45\n", encoding="latin-1")
-        with pytest.raises(ValueError):
+        f.write_text("DATINTRECEIVED,AGE\n2020-01-01,45\n", encoding="latin-1")
+        with pytest.raises(ValueError, match="REPORT_ID"):
             load_reports(str(f))
 
     def test_missing_datintreceived_raises_value_error(self, tmp_path):
         f = tmp_path / "bad.csv"
         f.write_text("REPORT_ID,REPORT_NO\n1,00123\n", encoding="latin-1")
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="DATINTRECEIVED"):
             load_reports(str(f))
 
     def test_empty_file_raises_value_error(self, tmp_path):
@@ -123,7 +123,7 @@ class TestLoadDrugsErrors:
     def test_missing_report_id_raises_value_error(self, tmp_path):
         f = tmp_path / "bad.csv"
         f.write_text("DRUG_NAME\nAspirin\n", encoding="latin-1")
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="REPORT_ID"):
             load_drugs(str(f))
 
     def test_empty_file_raises_value_error(self, tmp_path):
@@ -157,7 +157,7 @@ class TestLoadReactionsErrors:
     def test_missing_report_id_raises_value_error(self, tmp_path):
         f = tmp_path / "bad.csv"
         f.write_text("REACTION\nNausea\n", encoding="latin-1")
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="REPORT_ID"):
             load_reactions(str(f))
 
     def test_empty_file_raises_value_error(self, tmp_path):
@@ -187,6 +187,7 @@ class TestValidateReportIds:
         reports = pd.DataFrame({"REPORT_ID": []})
         other = pd.DataFrame({"REPORT_ID": [1]})
         assert validate_report_ids(reports, other) is False
+
 
 class TestIntegration:
     def test_leading_zeros_preserved_through_loader(self, tmp_path):
