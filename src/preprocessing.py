@@ -1,6 +1,18 @@
 import pandas as pd
 
-IDENTIFIER_COLS = {"REPORT_ID", "REPORT_NO", "DATINTRECEIVED"}
+IDENTIFIER_COLS = {
+    "REPORT_ID",
+    "REPORT_NO",
+    "DATINTRECEIVED",
+    "REPORT_DRUG_ID",
+    "REACTION_ID",
+    "DRUG_PRODUCT_ID",
+}
+
+
+def _is_identifier(col: str) -> bool:
+    """A column is an identifier if it is listed above or its name ends in _ID."""
+    return col in IDENTIFIER_COLS or str(col).upper().endswith("_ID")
 
 
 def parse_dates(df: pd.DataFrame) -> pd.DataFrame:
@@ -20,27 +32,27 @@ def parse_dates(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def handle_missing(df: pd.DataFrame) -> pd.DataFrame:
-    """Fill missing values without dropping rows or changing column types.
+    """Label missing text values as 'Unknown' without inventing any data.
 
-    - Identifier columns (REPORT_ID, REPORT_NO, DATINTRECEIVED) are skipped.
-    - Columns that are already numeric: filled with the median
-      (0 if the whole column is empty).
-    - Text columns: filled with 'Unknown'.
-    - Any other type (dates, booleans) is left as is.
+    - Identifier columns are never modified: REPORT_ID, REPORT_NO,
+      DATINTRECEIVED, REPORT_DRUG_ID, REACTION_ID, DRUG_PRODUCT_ID,
+      and any other column whose name ends in _ID.
+    - Numeric columns (e.g. AGE_Y) are NOT imputed. Missing values stay
+      as NaN so demographic analysis (US-07) can report them as 'Unknown'.
+      This project is descriptive, so no artificial values (such as a
+      median age) are created.
+    - Text columns: missing values are filled with 'Unknown'.
+    - Other types (dates, booleans) are left as is.
 
-    No type conversion is done here, so text codes such as '001'
-    stay as text and are never turned into numbers.
+    No rows are dropped and no column types are changed.
     """
     df = df.copy()
     for col in df.columns:
-        if col in IDENTIFIER_COLS:
+        if _is_identifier(col):
             continue
-        if pd.api.types.is_bool_dtype(df[col]):
+        if pd.api.types.is_bool_dtype(df[col]) or pd.api.types.is_numeric_dtype(df[col]):
             continue
-        if pd.api.types.is_numeric_dtype(df[col]):
-            fill_val = df[col].median() if df[col].notna().any() else 0
-            df[col] = df[col].fillna(fill_val)
-        elif pd.api.types.is_object_dtype(df[col]) or pd.api.types.is_string_dtype(df[col]):
+        if pd.api.types.is_object_dtype(df[col]) or pd.api.types.is_string_dtype(df[col]):
             df[col] = df[col].fillna("Unknown")
     return df
 
