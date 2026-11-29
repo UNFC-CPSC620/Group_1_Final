@@ -187,3 +187,14 @@ class TestValidateReportIds:
         reports = pd.DataFrame({"REPORT_ID": []})
         other = pd.DataFrame({"REPORT_ID": [1]})
         assert validate_report_ids(reports, other) is False
+
+class TestIntegration:
+    def test_leading_zeros_preserved_through_loader(self, tmp_path):
+        f = tmp_path / "reports.csv"
+        f.write_text(
+            "REPORT_ID,REPORT_NO,DATINTRECEIVED,AGE_Y\n"
+            "1,00123,2020-01-15,45\n",
+            encoding="latin-1"
+        )
+        df = load_reports(str(f))
+        assert df["REPORT_NO"].iloc[0] == "00123"
