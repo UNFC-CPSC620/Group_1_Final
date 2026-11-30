@@ -1,0 +1,17 @@
+# Datasets (never commit the provided CSV files)
+data/
+*.csv
+
+# Python environment and caches
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# OS and editor files
+.DS_Store
+.vscode/
+
+# Streamlit local secrets
+.streamlit/secrets.toml
