@@ -1,20 +1,26 @@
 """Streamlit overview dashboard for the Canada Vigilance analytics tool (US-04, refs #4, #20)."""
 
+from pathlib import Path
+
 import streamlit as st
 
-from src.overview import summary_kpis
-from src.sample_data import load_sample_data
+from src.data_loader import load_drugs, load_reactions, load_reports
+from src.overview import filter_reports_by_period, summary_kpis
+from src.temporal import monthly_report_counts
+from src.temporal_chart import build_monthly_report_chart
+
+DATA_DIR = Path("data")
 
 st.set_page_config(page_title="Canada Vigilance – Overview", layout="wide")
 
 
-@st.cache_data
-def load_data():
-    """Load the reports, drugs and reactions tables.
-
-    Uses synthetic sample data until the US-01 loader is integrated (Nov 29).
-    """
-    return load_sample_data()
+@st.cache_data(show_spinner="Loading the Canada Vigilance datasets...")
+def load_data(data_dir=DATA_DIR):
+    """Load the reports, drugs and reactions tables from the data/ folder (US-01 loader)."""
+    reports = load_reports(str(data_dir / "reports.csv"))
+    drugs = load_drugs(str(data_dir / "report_drugs.csv"))
+    reactions = load_reactions(str(data_dir / "reactions.csv"))
+    return reports, drugs, reactions
 
 
 def load_data_or_stop():
@@ -68,6 +74,22 @@ def render_kpis(kpis):
     col3.metric("Reaction records", f"{kpis['reaction_records']:,}")
 
 
+def render_monthly_trend(reports, start, end):
+    """Show the monthly trend chart from the temporal module (US-03) for the selected period."""
+    st.subheader("Monthly trend")
+    selected = filter_reports_by_period(reports, start, end)
+    if selected.empty:
+        st.info("No monthly trend to show for the selected period.")
+        return
+
+    monthly_counts, excluded_dates = monthly_report_counts(
+        selected, start_month=start.strftime("%Y-%m"), end_month=end.strftime("%Y-%m")
+    )
+    st.plotly_chart(build_monthly_report_chart(monthly_counts), width="stretch")
+    if excluded_dates:
+        st.caption(f"{excluded_dates:,} reports were excluded because of missing or invalid dates.")
+
+
 def main():
     st.title("Canada Vigilance – Adverse Reaction Overview")
     st.caption(
@@ -79,12 +101,7 @@ def main():
     start, end = select_period(reports)
     kpis = summary_kpis(reports, drugs, reactions, start=start, end=end)
     render_kpis(kpis)
-
-    st.subheader("Monthly trend")
-    st.info(
-        "The monthly trend chart from the temporal module (US-03, #17/#18) "
-        "will be added during module integration on Nov 29."
-    )
+    render_monthly_trend(reports, start, end)
 
 
 main()
