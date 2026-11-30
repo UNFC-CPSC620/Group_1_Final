@@ -6,6 +6,7 @@ import streamlit as st
 
 from src.data_loader import load_drugs, load_reactions, load_reports
 from src.overview import filter_reports_by_period, summary_kpis
+from src.preprocessing import parse_dates
 from src.temporal import monthly_report_counts
 from src.temporal_chart import build_monthly_report_chart
 
@@ -16,8 +17,11 @@ st.set_page_config(page_title="Canada Vigilance – Overview", layout="wide")
 
 @st.cache_data(show_spinner="Loading the Canada Vigilance datasets...")
 def load_data(data_dir=DATA_DIR):
-    """Load the reports, drugs and reactions tables from the data/ folder (US-01 loader)."""
-    reports = load_reports(str(data_dir / "reports.csv"))
+    """Load the reports, drugs and reactions tables from the data/ folder (US-01 loader).
+
+    parse_dates() guarantees DATINTRECEIVED is datetime; invalid dates become NaT.
+    """
+    reports = parse_dates(load_reports(str(data_dir / "reports.csv")))
     drugs = load_drugs(str(data_dir / "report_drugs.csv"))
     reactions = load_reactions(str(data_dir / "reactions.csv"))
     return reports, drugs, reactions
@@ -82,12 +86,24 @@ def render_monthly_trend(reports, start, end):
         st.info("No monthly trend to show for the selected period.")
         return
 
-    monthly_counts, excluded_dates = monthly_report_counts(
+    monthly_counts, _ = monthly_report_counts(
         selected, start_month=start.strftime("%Y-%m"), end_month=end.strftime("%Y-%m")
     )
     st.plotly_chart(build_monthly_report_chart(monthly_counts), width="stretch")
-    if excluded_dates:
-        st.caption(f"{excluded_dates:,} reports were excluded because of missing or invalid dates.")
+
+
+def render_date_quality_notice(reports):
+    """Report how many reports have a missing or invalid receipt date.
+
+    Counted on the full reports table, because the period filter cannot place
+    these reports in any period, so they are excluded from the KPIs and the chart.
+    """
+    missing_dates = int(reports["DATINTRECEIVED"].isna().sum())
+    if missing_dates:
+        st.caption(
+            f"{missing_dates:,} reports have a missing or invalid receipt date and are "
+            "not included in the KPIs or the monthly trend."
+        )
 
 
 def main():
@@ -102,6 +118,7 @@ def main():
     kpis = summary_kpis(reports, drugs, reactions, start=start, end=end)
     render_kpis(kpis)
     render_monthly_trend(reports, start, end)
+    render_date_quality_notice(reports)
 
 
 main()
