@@ -2,8 +2,11 @@
 
 import pandas as pd
 
+from src.overview import REPORT_ID, filter_reports_by_period
+
 AGE_BINS = [0, 18, 45, 65, float("inf")]
 AGE_LABELS = ["0-17", "18-44", "45-64", "65+"]
+UNKNOWN = "Unknown"
 
 
 def age_group(ages):
@@ -13,7 +16,12 @@ def age_group(ages):
     """
     numeric_ages = pd.to_numeric(ages, errors="coerce")
     groups = pd.cut(numeric_ages, bins=AGE_BINS, labels=AGE_LABELS, right=False).astype(object)
-    return groups.where(groups.notna(), "Unknown")
+    return groups.where(groups.notna(), UNKNOWN)
+
+
+def _ids_where(table, mask):
+    """Return the set of REPORT_IDs in the rows of table selected by mask."""
+    return set(table.loc[mask, REPORT_ID])
 
 
 def apply_filters(reports, drugs, start=None, end=None, products=None,
@@ -23,20 +31,16 @@ def apply_filters(reports, drugs, start=None, end=None, products=None,
     Each active filter produces a set of matching REPORT_IDs; a report is kept
     only if its REPORT_ID is in the intersection of all those sets.
     """
-    reports = reports.dropna(subset=["REPORT_ID"]).drop_duplicates(subset="REPORT_ID")
-    matching_ids = set(reports["REPORT_ID"])
+    reports = reports.dropna(subset=[REPORT_ID]).drop_duplicates(subset=REPORT_ID)
+    matching_ids = set(filter_reports_by_period(reports, start, end)[REPORT_ID])
 
-    if start is not None:
-        matching_ids &= set(reports.loc[reports["DATINTRECEIVED"] >= pd.Timestamp(start), "REPORT_ID"])
-    if end is not None:
-        matching_ids &= set(reports.loc[reports["DATINTRECEIVED"] <= pd.Timestamp(end), "REPORT_ID"])
     if products:
-        matching_ids &= set(drugs.loc[drugs["DRUGNAME"].isin(products), "REPORT_ID"])
+        matching_ids &= _ids_where(drugs, drugs["DRUGNAME"].isin(products))
     if age_groups:
-        matching_ids &= set(reports.loc[age_group(reports["AGE_Y"]).isin(age_groups), "REPORT_ID"])
+        matching_ids &= _ids_where(reports, age_group(reports["AGE_Y"]).isin(age_groups))
     if genders:
-        matching_ids &= set(reports.loc[reports["GENDER_ENG"].isin(genders), "REPORT_ID"])
+        matching_ids &= _ids_where(reports, reports["GENDER_ENG"].isin(genders))
     if seriousness:
-        matching_ids &= set(reports.loc[reports["SERIOUSNESS_ENG"].isin(seriousness), "REPORT_ID"])
+        matching_ids &= _ids_where(reports, reports["SERIOUSNESS_ENG"].isin(seriousness))
 
-    return reports[reports["REPORT_ID"].isin(matching_ids)]
+    return reports[reports[REPORT_ID].isin(matching_ids)]
