@@ -1,16 +1,18 @@
-"""Streamlit overview dashboard for the Canada Vigilance analytics tool (US-04, refs #4, #20)."""
+"""Streamlit overview dashboard for the Canada Vigilance analytics tool (US-04, US-08)."""
 
 from pathlib import Path
 
 import streamlit as st
 
 from src.data_loader import load_drugs, load_reactions, load_reports
-from src.overview import filter_reports_by_period, summary_kpis
-from src.preprocessing import parse_dates
+from src.filters import AGE_LABELS, UNKNOWN, apply_filters
+from src.overview import summary_kpis
+from src.preprocessing import handle_missing, parse_dates
 from src.temporal import monthly_report_counts
 from src.temporal_chart import build_monthly_report_chart
 
 DATA_DIR = Path("data")
+FILTER_KEYS = ["period", "products", "age_groups", "genders", "seriousness"]
 
 st.set_page_config(page_title="Canada Vigilance – Overview", layout="wide")
 
@@ -20,8 +22,9 @@ def load_data(data_dir=DATA_DIR):
     """Load the reports, drugs and reactions tables from the data/ folder (US-01 loader).
 
     parse_dates() guarantees DATINTRECEIVED is datetime; invalid dates become NaT.
+    handle_missing() labels missing text values (e.g. gender) as 'Unknown'.
     """
-    reports = parse_dates(load_reports(str(data_dir / "reports.csv")))
+    reports = handle_missing(parse_dates(load_reports(str(data_dir / "reports.csv"))))
     drugs = load_drugs(str(data_dir / "report_drugs.csv"))
     reactions = load_reactions(str(data_dir / "reactions.csv"))
     return reports, drugs, reactions
@@ -46,8 +49,20 @@ def load_data_or_stop():
     return reports, drugs, reactions
 
 
-def select_period(reports):
-    """Show the period filter in the sidebar and return the selected (start, end)."""
+@st.cache_data(show_spinner=False)
+def product_options(drugs):
+    """Return the sorted list of product names available in the drugs table."""
+    return sorted(drugs["DRUGNAME"].dropna().unique())
+
+
+def reset_filters():
+    """Clear every sidebar filter so the dashboard shows all reports again."""
+    for key in FILTER_KEYS:
+        st.session_state.pop(key, None)
+
+
+def select_filters(reports, drugs):
+    """Show the sidebar filters and return the selected values as a dict."""
     min_date = reports["DATINTRECEIVED"].min().date()
     max_date = reports["DATINTRECEIVED"].max().date()
 
@@ -57,19 +72,39 @@ def select_period(reports):
         value=(min_date, max_date),
         min_value=min_date,
         max_value=max_date,
+        key="period",
     )
-
     if len(period) != 2:
         st.info("Select both a start date and an end date.")
         st.stop()
 
-    return period
+    filters = {
+        "start": period[0],
+        "end": period[1],
+        "products": st.sidebar.multiselect(
+            "Product", product_options(drugs), key="products",
+            placeholder="All products (type to search)",
+        ),
+        "age_groups": st.sidebar.multiselect(
+            "Age group", AGE_LABELS + [UNKNOWN], key="age_groups", placeholder="All age groups"
+        ),
+        "genders": st.sidebar.multiselect(
+            "Recorded gender", sorted(reports["GENDER_ENG"].unique()), key="genders",
+            placeholder="All genders",
+        ),
+        "seriousness": st.sidebar.multiselect(
+            "Seriousness", sorted(reports["SERIOUSNESS_ENG"].unique()), key="seriousness",
+            placeholder="All seriousness levels",
+        ),
+    }
+    st.sidebar.button("Reset filters", on_click=reset_filters)
+    return filters
 
 
 def render_kpis(kpis):
-    """Show the three KPI cards, or an info message when the period has no reports."""
+    """Show the three KPI cards, or an info message when no reports match the filters."""
     if kpis["reports"] == 0:
-        st.info("No reports were received in the selected period. Try a wider date range.")
+        st.info("No reports match the selected filters. Try a wider selection or reset the filters.")
         return
 
     col1, col2, col3 = st.columns(3)
@@ -78,12 +113,11 @@ def render_kpis(kpis):
     col3.metric("Reaction records", f"{kpis['reaction_records']:,}")
 
 
-def render_monthly_trend(reports, start, end):
-    """Show the monthly trend chart from the temporal module (US-03) for the selected period."""
+def render_monthly_trend(selected, start, end):
+    """Show the monthly trend chart from the temporal module (US-03) for the filtered reports."""
     st.subheader("Monthly trend")
-    selected = filter_reports_by_period(reports, start, end)
     if selected.empty:
-        st.info("No monthly trend to show for the selected period.")
+        st.info("No monthly trend to show for the selected filters.")
         return
 
     monthly_counts, _ = monthly_report_counts(
@@ -114,10 +148,11 @@ def main():
     )
 
     reports, drugs, reactions = load_data_or_stop()
-    start, end = select_period(reports)
-    kpis = summary_kpis(reports, drugs, reactions, start=start, end=end)
+    filters = select_filters(reports, drugs)
+    selected = apply_filters(reports, drugs, **filters)
+    kpis = summary_kpis(selected, drugs, reactions)
     render_kpis(kpis)
-    render_monthly_trend(reports, start, end)
+    render_monthly_trend(selected, filters["start"], filters["end"])
     render_date_quality_notice(reports)
 
 
