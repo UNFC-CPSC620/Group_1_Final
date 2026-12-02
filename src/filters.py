@@ -7,8 +7,12 @@ AGE_LABELS = ["0-17", "18-44", "45-64", "65+"]
 
 
 def age_group(ages):
-    """Map ages in years to age-group labels; missing ages become 'Unknown'."""
-    groups = pd.cut(ages, bins=AGE_BINS, labels=AGE_LABELS, right=False).astype(object)
+    """Map ages in years to age-group labels.
+
+    Missing, negative, non-numeric and non-finite ages become 'Unknown'.
+    """
+    numeric_ages = pd.to_numeric(ages, errors="coerce")
+    groups = pd.cut(numeric_ages, bins=AGE_BINS, labels=AGE_LABELS, right=False).astype(object)
     return groups.where(groups.notna(), "Unknown")
 
 
