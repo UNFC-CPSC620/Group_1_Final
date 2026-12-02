@@ -1,10 +1,8 @@
-"""
-Each summary counts distinct reports per category, so duplicate rows never
+"""Each summary counts distinct reports per category, so duplicate rows never
 inflate the results. Every proportion uses the same denominator: the number
 of distinct reports in the selection, including reports whose category is
 unknown. The functions accept any reports table (for example the output of
-the dashboard filters) and do not depend on Streamlit.
-"""
+the dashboard filters) and do not depend on Streamlit."""
 
 import pandas as pd
 
