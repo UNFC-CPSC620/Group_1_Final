@@ -71,3 +71,12 @@ def test_selection_with_no_matches_returns_empty(reports, drugs):
     result = apply_filters(reports, drugs, products=["ASPIRIN"], genders=["Male"])
     assert result.empty
     assert list(result.columns) == list(reports.columns)
+
+
+def test_invalid_ages_are_grouped_as_unknown(reports, drugs):
+    reports = reports.astype({"AGE_Y": object})
+    reports.loc[reports["REPORT_ID"] == 2, "AGE_Y"] = "abc"
+    reports.loc[reports["REPORT_ID"] == 3, "AGE_Y"] = -4
+    reports.loc[reports["REPORT_ID"] == 4, "AGE_Y"] = float("inf")
+    result = apply_filters(reports, drugs, age_groups=["Unknown"])
+    assert ids(result) == [2, 3, 4, 5]
