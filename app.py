@@ -1,6 +1,7 @@
 """Streamlit overview dashboard for the Canada Vigilance analytics tool (US-04, refs #4, #20)."""
 
 from pathlib import Path
+from src.product_dashboard import render_product_comparison
 
 import streamlit as st
 
@@ -119,6 +120,25 @@ def main():
     render_kpis(kpis)
     render_monthly_trend(reports, start, end)
     render_date_quality_notice(reports)
+
+    st.divider()
+
+    selected_reports = filter_reports_by_period(
+        reports, start, end
+    )
+    selected_ids = selected_reports["REPORT_ID"].dropna().unique()
+
+    selected_drugs = drugs[
+        drugs["REPORT_ID"].isin(selected_ids)
+    ]
+
+    selected_reactions = reactions[
+        reactions["REPORT_ID"].isin(selected_ids)
+    ]
+
+    render_product_comparison(
+        selected_drugs, selected_reactions
+    )
 
 
 main()
