@@ -12,7 +12,6 @@ from src.temporal import monthly_report_counts
 from src.temporal_chart import build_monthly_report_chart
 
 DATA_DIR = Path("data")
-FILTER_KEYS = ["period", "products", "age_groups", "genders", "seriousness"]
 
 st.set_page_config(page_title="Canada Vigilance – Overview", layout="wide")
 
@@ -55,10 +54,11 @@ def product_options(drugs):
     return sorted(drugs["DRUGNAME"].dropna().unique())
 
 
-def reset_filters():
-    """Clear every sidebar filter so the dashboard shows all reports again."""
-    for key in FILTER_KEYS:
-        st.session_state.pop(key, None)
+def reset_filters(full_period):
+    """Set every sidebar filter back to its default so the dashboard shows all reports."""
+    st.session_state["period"] = full_period
+    for key in ["products", "age_groups", "genders", "seriousness"]:
+        st.session_state[key] = []
 
 
 def select_filters(reports, drugs):
@@ -66,10 +66,11 @@ def select_filters(reports, drugs):
     min_date = reports["DATINTRECEIVED"].min().date()
     max_date = reports["DATINTRECEIVED"].max().date()
 
+    st.session_state.setdefault("period", (min_date, max_date))
+
     st.sidebar.header("Filters")
     period = st.sidebar.date_input(
         "Reporting period (initial receipt date)",
-        value=(min_date, max_date),
         min_value=min_date,
         max_value=max_date,
         key="period",
@@ -97,7 +98,7 @@ def select_filters(reports, drugs):
             placeholder="All seriousness levels",
         ),
     }
-    st.sidebar.button("Reset filters", on_click=reset_filters)
+    st.sidebar.button("Reset filters", on_click=reset_filters, args=((min_date, max_date),))
     return filters
 
 
