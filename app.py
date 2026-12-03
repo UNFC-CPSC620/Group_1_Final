@@ -112,6 +112,10 @@ def render_kpis(kpis):
     col1.metric("Distinct reports", f"{kpis['reports']:,}")
     col2.metric("Drug records", f"{kpis['drug_records']:,}")
     col3.metric("Reaction records", f"{kpis['reaction_records']:,}")
+    st.caption(
+        "Drug and reaction records include every row of the selected reports, "
+        "not only the selected product."
+    )
 
 
 def render_monthly_trend(selected, start, end):
