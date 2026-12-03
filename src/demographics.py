@@ -1,23 +1,22 @@
 import pandas as pd
 
 
+AGE_GROUP_ORDER = ("0-17", "18-44", "45-64", "65+", "Unknown")
+
+
 def classify_age_groups(ages: pd.Series) -> pd.Series:
     """Group ages in years using inclusive lower bounds of 0, 18, 45 and 65.
 
     Missing, negative, non-numeric and infinite ages are labeled Unknown.
     """
     numeric_ages = pd.to_numeric(ages, errors="coerce")
-    valid_ages = numeric_ages.where(
-        numeric_ages.ge(0) & numeric_ages.lt(float("inf"))
-    )
     groups = pd.cut(
-        valid_ages,
+        numeric_ages,
         bins=[0, 18, 45, 65, float("inf")],
-        labels=["0-17", "18-44", "45-64", "65+"],
+        labels=AGE_GROUP_ORDER[:-1],
         right=False,
     )
     return groups.astype("string").fillna("Unknown")
-
 
 def summarize_demographics(
     reports: pd.DataFrame,
