@@ -3,7 +3,7 @@
 import pandas as pd
 import pytest
 
-from src.filters import apply_filters
+from src.filters import age_group, apply_filters
 
 
 @pytest.fixture
@@ -108,3 +108,14 @@ def test_missing_drugname_column_raises_value_error(reports, drugs):
 def test_inactive_filters_do_not_require_their_columns(reports, drugs):
     minimal = reports[["REPORT_ID", "DATINTRECEIVED"]]
     assert ids(apply_filters(minimal, drugs)) == [1, 2, 3, 4, 5]
+
+
+def test_age_group_boundaries():
+    ages = pd.Series([17, 18, 44, 45, 64, 65])
+    assert age_group(ages).tolist() == ["0-17", "18-44", "18-44", "45-64", "45-64", "65+"]
+
+
+def test_duplicated_report_rows_are_returned_once(reports, drugs):
+    duplicated = pd.concat([reports, reports.iloc[[0]]], ignore_index=True)
+    result = apply_filters(duplicated, drugs, genders=["Female"])
+    assert ids(result) == [1, 3]
