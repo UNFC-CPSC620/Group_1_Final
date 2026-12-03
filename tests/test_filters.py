@@ -80,3 +80,31 @@ def test_invalid_ages_are_grouped_as_unknown(reports, drugs):
     reports.loc[reports["REPORT_ID"] == 4, "AGE_Y"] = float("inf")
     result = apply_filters(reports, drugs, age_groups=["Unknown"])
     assert ids(result) == [2, 3, 4, 5]
+
+
+def test_missing_gender_and_seriousness_count_as_unknown(reports, drugs):
+    reports = reports.astype({"GENDER_ENG": object, "SERIOUSNESS_ENG": object})
+    reports.loc[reports["REPORT_ID"] == 5, ["GENDER_ENG", "SERIOUSNESS_ENG"]] = None
+    assert ids(apply_filters(reports, drugs, genders=["Unknown"])) == [5]
+    assert ids(apply_filters(reports, drugs, seriousness=["Unknown"])) == [5]
+
+
+@pytest.mark.parametrize("column, kwargs", [
+    ("GENDER_ENG", {"genders": ["Female"]}),
+    ("SERIOUSNESS_ENG", {"seriousness": ["Serious"]}),
+    ("AGE_Y", {"age_groups": ["18-44"]}),
+    ("DATINTRECEIVED", {"start": "2024-01-01"}),
+])
+def test_missing_report_column_raises_value_error(reports, drugs, column, kwargs):
+    with pytest.raises(ValueError, match=column):
+        apply_filters(reports.drop(columns=column), drugs, **kwargs)
+
+
+def test_missing_drugname_column_raises_value_error(reports, drugs):
+    with pytest.raises(ValueError, match="DRUGNAME"):
+        apply_filters(reports, drugs.drop(columns="DRUGNAME"), products=["ASPIRIN"])
+
+
+def test_inactive_filters_do_not_require_their_columns(reports, drugs):
+    minimal = reports[["REPORT_ID", "DATINTRECEIVED"]]
+    assert ids(apply_filters(minimal, drugs)) == [1, 2, 3, 4, 5]
