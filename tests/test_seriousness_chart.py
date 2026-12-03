@@ -115,3 +115,11 @@ def test_does_not_modify_summary(seriousness):
     original = seriousness.copy()
     build_seriousness_chart(seriousness)
     pd.testing.assert_frame_equal(seriousness, original)
+
+
+def test_outcome_chart_counts_and_labels_match_summary(reports):
+    summary = outcome_summary(reports)
+    figure = build_outcome_chart(summary)
+    assert list(bar(figure).x) == list(summary["report_count"])
+    assert list(bar(figure).text) == ["2 (40.0%)", "1 (20.0%)", "2 (40.0%)"]
+    assert "5 distinct reports" in figure.layout.title.text
