@@ -4,7 +4,7 @@ The charts are built from the summaries returned by src/seriousness.py, so
 the numbers shown always match the summaries for the same selection. They
 return Plotly figures and do not depend on Streamlit.
 """
-
+import pandas as pd
 import plotly.graph_objects as go
 
 UNKNOWN = "Unknown"
@@ -14,17 +14,17 @@ NO_DATA_MESSAGE = "No reports match the current selection."
 REQUIRED_COLUMNS = ["category", "report_count", "proportion", "denominator"]
 
 
-def build_seriousness_chart(summary):
+def build_seriousness_chart(summary: pd.DataFrame) -> go.Figure:
     """Bar chart of distinct reports by seriousness (from seriousness_summary)."""
     return build_category_chart(summary, "Report seriousness")
 
 
-def build_outcome_chart(summary):
+def build_outcome_chart(summary: pd.DataFrame) -> go.Figure:
     """Bar chart of distinct reports by patient outcome (from outcome_summary)."""
     return build_category_chart(summary, "Patient outcome")
 
 
-def build_category_chart(summary, title):
+def build_category_chart(summary: pd.DataFrame, title: str) -> go.Figure:
     """Horizontal bar chart of a T11 summary.
 
     - One bar per category, in the summary's order (first at the top,
@@ -75,7 +75,7 @@ def build_category_chart(summary, title):
     return figure
 
 
-def _no_data_figure(title):
+def _no_data_figure(title: str) -> go.Figure:
     """An empty figure that tells the user there is nothing to show."""
     figure = go.Figure()
     figure.update_layout(
