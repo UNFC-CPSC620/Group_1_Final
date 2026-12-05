@@ -6,10 +6,11 @@ the dashboard filters) and do not depend on Streamlit."""
 
 import pandas as pd
 
+from src.preprocessing import UNKNOWN
+
 REPORT_ID = "REPORT_ID"
 SERIOUSNESS_COL = "SERIOUSNESS_ENG"
 OUTCOME_COL = "OUTCOME_ENG"
-UNKNOWN = "Unknown"
 SUMMARY_COLUMNS = ["category", "report_count", "proportion", "denominator"]
 
 
