@@ -15,6 +15,15 @@ Group 1 final project for CPSC 620 (Agile Software Development). A modular Pytho
       temporal.py          Monthly distinct report counts (US-03)
       temporal_chart.py    Monthly trend chart with Plotly (US-03)
       overview.py          Summary KPIs and period filter (US-04)
+      filters.py           Reusable report filters for the dashboard (US-08)
+      seriousness.py       Seriousness and outcome summaries (US-06)
+      seriousness_chart.py Seriousness and outcome charts (US-06)
+      demographics.py      Age-group and gender summaries (US-07)
+      demographic_charts.py  Demographic charts (US-07)
+      product_comparison.py  Product and reaction comparisons (US-05)
+      reaction_profiles.py   Product catalog and reaction profiles (US-05)
+      reaction_charts.py     Product and reaction charts (US-05)
+      product_dashboard.py   Product comparison section of the dashboard (US-05)
     tests/                 pytest test suite
     data/                  Place the provided CSV files here (not tracked by Git)
 
