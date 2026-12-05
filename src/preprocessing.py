@@ -1,5 +1,9 @@
 import pandas as pd
 
+# Label for missing values. src/seriousness.py and src/seriousness_chart.py
+# import it from here, so every module uses exactly the same word.
+UNKNOWN = "Unknown"
+
 IDENTIFIER_COLS = {
     "REPORT_ID",
     "REPORT_NO",
@@ -53,7 +57,7 @@ def handle_missing(df: pd.DataFrame) -> pd.DataFrame:
         if pd.api.types.is_bool_dtype(df[col]) or pd.api.types.is_numeric_dtype(df[col]):
             continue
         if pd.api.types.is_object_dtype(df[col]) or pd.api.types.is_string_dtype(df[col]):
-            df[col] = df[col].fillna("Unknown")
+            df[col] = df[col].fillna(UNKNOWN)
     return df
 
 
