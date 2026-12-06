@@ -9,6 +9,8 @@ from src.data_loader import load_drugs, load_reactions, load_reports
 from src.filters import AGE_LABELS, UNKNOWN, apply_filters
 from src.overview import summary_kpis
 from src.preprocessing import handle_missing, parse_dates
+from src.seriousness import outcome_summary, seriousness_summary
+from src.seriousness_chart import build_outcome_chart, build_seriousness_chart
 from src.temporal import monthly_report_counts
 from src.temporal_chart import build_monthly_report_chart
 
@@ -146,6 +148,14 @@ def render_date_quality_notice(reports):
         )
 
 
+def render_seriousness_and_outcome(selected):
+    """Seriousness and outcome charts for the filtered reports (US-06, refs #6)."""
+    st.subheader("Seriousness and outcome")
+    left, right = st.columns(2)
+    left.plotly_chart(build_seriousness_chart(seriousness_summary(selected)), width="stretch")
+    right.plotly_chart(build_outcome_chart(outcome_summary(selected)), width="stretch")
+
+
 def main():
     st.title("Canada Vigilance – Adverse Reaction Overview")
     st.caption(
@@ -159,6 +169,7 @@ def main():
     kpis = summary_kpis(selected, drugs, reactions)
     render_kpis(kpis)
     render_monthly_trend(selected, filters["start"], filters["end"])
+    render_seriousness_and_outcome(selected)
     render_date_quality_notice(reports)
 
     st.divider()
