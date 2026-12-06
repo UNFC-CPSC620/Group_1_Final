@@ -7,7 +7,8 @@ return Plotly figures and do not depend on Streamlit.
 import pandas as pd
 import plotly.graph_objects as go
 
-UNKNOWN = "Unknown"
+from src.seriousness import UNKNOWN
+
 KNOWN_COLOUR = "#2E6F9E"
 UNKNOWN_COLOUR = "#9AA0A6"
 NO_DATA_MESSAGE = "No reports match the current selection."
